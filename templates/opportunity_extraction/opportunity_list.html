@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}Opportunities - Ivy League Opportunity Network{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <!-- Filters Sidebar -->
+        <div class="col-lg-3 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <i class="fas fa-filter me-2"></i>Filters
+                </div>
+                <div class="card-body">
+                    <form method="get">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">University</label>
+                            {% for uni in universities %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="university" 
+                                       value="{{ uni.abbreviation }}" id="uni_{{ uni.abbreviation }}"
+                                       {% if uni.abbreviation in request.GET.university %}checked{% endif %}>
+                                <label class="form-check-label" for="uni_{{ uni.abbreviation }}">
+                                    {{ uni.name }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Type</label>
+                            {% for type_code, type_name in opportunity_types %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="type" 
+                                       value="{{ type_code }}" id="type_{{ type_code }}"
+                                       {% if type_code in request.GET.type %}checked{% endif %}>
+                                <label class="form-check-label" for="type_{{ type_code }}">
+                                    {{ type_name }}
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="upcoming" value="1" 
+                                   id="upcoming" {% if request.GET.upcoming %}checked{% endif %}>
+                            <label class="form-check-label" for="upcoming">
+                                <i class="fas fa-clock me-1"></i>Upcoming deadlines only
+                            </label>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-2"></i>Apply Filters
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Opportunities List -->
+        <div class="col-lg-9">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-graduation-cap me-2"></i>Opportunities</h2>
+                <span class="badge bg-primary fs-6">{{ page_obj.paginator.count }} found</span>
+            </div>
+            
+            <div data-infinite-scroll>
+                {% for opportunity in opportunities %}
+                <div class="card card-opportunity mb-3 shadow-sm {{ opportunity.opportunity_type|lower }}" data-infinite-item>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <span class="badge bg-secondary mb-2">{{ opportunity.get_opportunity_type_display }}</span>
+                                {% if opportunity.is_new %}
+                                <span class="badge bg-success mb-2">New</span>
+                                {% endif %}
+                            </div>
+                            <div>
+                                {% if user.is_authenticated %}
+                                <button class="btn btn-sm btn-outline-warning save-btn" data-opportunity-id="{{ opportunity.id }}">
+                                    <i class="far fa-bookmark"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <h5 class="card-title">
+                            <a href="{% url 'opportunity_extraction:opportunity_detail' opportunity.pk %}" class="text-decoration-none">
+                                {{ opportunity.title }}
+                            </a>
+                        </h5>
+                        
+                        <p class="card-text text-muted">{{ opportunity.description|truncatewords:30 }}</p>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="badge bg-primary">{{ opportunity.university.name }}</span>
+                            </div>
+                            <div class="text-muted small">
+                                {% if opportunity.deadline %}
+                                <i class="fas fa-calendar me-1"></i>Deadline: {{ opportunity.deadline|date:"M d, Y" }}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>No opportunities found matching your criteria.
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">&laquo; Previous</a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item active">
+                        <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                    </li>
+                    
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next &raquo;</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Leaderboard - Ivy League Opportunity Network{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4"><i class="fas fa-trophy text-warning me-2"></i>InCoScore Leaderboard</h2>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Leaderboard Type Selector -->
+        <div class="col-lg-3 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <i class="fas fa-list me-2"></i>Leaderboard Type
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for type_code, type_name in leaderboard_types %}
+                    <a href="?type={{ type_code }}" 
+                       class="list-group-item list-group-item-action {% if current_type == type_code %}active{% endif %}">
+                        {{ type_name }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            {% if user_rank %}
+            <div class="card shadow-sm mt-4">
+                <div class="card-header bg-success text-white">
+                    <i class="fas fa-user me-2"></i>Your Ranking
+                </div>
+                <div class="card-body text-center">
+                    <h2 class="display-4 text-primary">#{{ user_rank.global_rank }}</h2>
+                    <p class="mb-1">Score: <strong>{{ user_rank.total_score }}</strong></p>
+                    <p class="text-muted mb-0">Top {{ user_rank.percentile|floatformat:1 }}%</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Leaderboard Table -->
+        <div class="col-lg-9">
+            <div class="card shadow-sm">
+                <div class="card-body p-0">
+                    <!-- Top 3 Podium -->
+                    {% if entries %}
+                    <div class="bg-light p-4">
+                        <div class="row text-center">
+                            {% for entry in entries|slice:":3" %}
+                            <div class="col-4">
+                                <div class="{% if forloop.counter == 1 %}order-2{% elif forloop.counter == 2 %}order-1{% else %}order-3{% endif %}">
+                                    <div class="rounded-circle bg-white shadow mx-auto mb-2 d-flex align-items-center justify-content-center"
+                                         style="width: {% if forloop.counter == 1 %}100px{% else %}80px{% endif %}; height: {% if forloop.counter == 1 %}100px{% else %}80px{% endif %};">
+                                        <i class="fas fa-user fa-2x text-muted"></i>
+                                    </div>
+                                    <div class="badge {% if forloop.counter == 1 %}badge-tier-gold{% elif forloop.counter == 2 %}badge-tier-silver{% else %}badge-tier-bronze{% endif %} fs-5 mb-2">
+                                        #{{ entry.rank }}
+                                    </div>
+                                    <h6 class="mb-1">{{ entry.student.user.username }}</h6>
+                                    <p class="text-primary fw-bold mb-0">{{ entry.score|floatformat:1 }}</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Rest of Leaderboard -->
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="80">Rank</th>
+                                    <th>Student</th>
+                                    <th>Institution</th>
+                                    <th class="text-end">InCoScore</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for entry in entries|slice:"3:" %}
+                                <tr class="{% if user.is_authenticated and entry.student.user == user %}table-primary{% endif %}">
+                                    <td>
+                                        <span class="fw-bold">#{{ entry.rank }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-2"
+                                                 style="width: 36px; height: 36px;">
+                                                {{ entry.student.user.username|slice:":1"|upper }}
+                                            </div>
+                                            <div>
+                                                <strong>{{ entry.student.user.username }}</strong>
+                                                {% if entry.student.user.get_full_name %}
+                                                <br><small class="text-muted">{{ entry.student.user.get_full_name }}</small>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ entry.student.current_institution|default:"-" }}</td>
+                                    <td class="text-end">
+                                        <span class="badge bg-primary fs-6">{{ entry.score|floatformat:1 }}</span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">
+                                        No entries in this leaderboard yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&type={{ current_type }}">&laquo;</a>
+                    </li>
+                    {% endif %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                    </li>
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}&type={{ current_type }}">&raquo;</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

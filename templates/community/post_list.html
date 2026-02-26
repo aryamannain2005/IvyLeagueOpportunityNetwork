@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block title %}Community Feed - Ivy League Opportunity Network{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <!-- Main Feed -->
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-stream me-2"></i>Community Feed</h2>
+                {% if user.is_authenticated %}
+                <a href="{% url 'community:post_create' %}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>New Post
+                </a>
+                {% endif %}
+            </div>
+            
+            <!-- Post Type Filter -->
+            <div class="mb-4">
+                <div class="btn-group" role="group">
+                    <a href="?" class="btn btn-outline-primary {% if not request.GET.type %}active{% endif %}">All</a>
+                    <a href="?type=TEXT" class="btn btn-outline-primary {% if request.GET.type == 'TEXT' %}active{% endif %}">Posts</a>
+                    <a href="?type=QUESTION" class="btn btn-outline-primary {% if request.GET.type == 'QUESTION' %}active{% endif %}">Questions</a>
+                    <a href="?type=OPPORTUNITY" class="btn btn-outline-primary {% if request.GET.type == 'OPPORTUNITY' %}active{% endif %}">Opportunities</a>
+                </div>
+            </div>
+            
+            <!-- Posts -->
+            <div data-infinite-scroll>
+                {% for post in posts %}
+                <div class="card post-card shadow-sm mb-3" data-infinite-item>
+                    <div class="card-body">
+                        <!-- Post Header -->
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3"
+                                 style="width: 45px; height: 45px;">
+                                {{ post.author.username|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <strong>{{ post.author.username }}</strong>
+                                {% if post.group %}
+                                <span class="text-muted">in <a href="{% url 'community:group_detail' post.group.slug %}">{{ post.group.name }}</a></span>
+                                {% endif %}
+                                <br>
+                                <small class="text-muted">{{ post.created_at|timesince }} ago</small>
+                            </div>
+                            <div class="ms-auto">
+                                <span class="badge bg-secondary">{{ post.get_post_type_display }}</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Post Content -->
+                        {% if post.title %}
+                        <h5 class="card-title">
+                            <a href="{% url 'community:post_detail' post.pk %}" class="text-decoration-none">
+                                {{ post.title }}
+                            </a>
+                        </h5>
+                        {% endif %}
+                        
+                        <p class="card-text">{{ post.content|truncatewords:50 }}</p>
+                        
+                        {% if post.image %}
+                        <img src="{{ post.image.url }}" alt="Post image" class="img-fluid rounded mb-3">
+                        {% endif %}
+                        
+                        {% if post.link_url %}
+                        <a href="{{ post.link_url }}" target="_blank" class="btn btn-sm btn-outline-primary mb-3">
+                            <i class="fas fa-external-link-alt me-1"></i>{{ post.link_url|truncatechars:40 }}
+                        </a>
+                        {% endif %}
+                        
+                        <!-- Post Actions -->
+                        <div class="post-actions">
+                            <button class="post-action-btn like-btn" data-post-id="{{ post.pk }}">
+                                <i class="far fa-heart"></i>
+                                <span class="like-count">{{ post.like_count }}</span>
+                            </button>
+                            <a href="{% url 'community:post_detail' post.pk %}" class="post-action-btn text-decoration-none">
+                                <i class="far fa-comment"></i>
+                                {{ post.comment_count }}
+                            </a>
+                            <button class="post-action-btn">
+                                <i class="far fa-share-square"></i>
+                            </button>
+                            <span class="ms-auto text-muted small">
+                                <i class="far fa-eye"></i> {{ post.views_count }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>No posts yet. Be the first to share something!
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Create Post CTA -->
+            {% if user.is_authenticated %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h6><i class="fas fa-edit me-2"></i>Share with the community</h6>
+                    <a href="{% url 'community:post_create' %}" class="btn btn-primary w-100">
+                        Create Post
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Popular Groups -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header">
+                    <i class="fas fa-users me-2"></i>Popular Groups
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{% url 'community:group_list' %}" class="list-group-item list-group-item-action">
+                        <i class="fas fa-search me-2"></i>Browse All Groups
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Trending Topics -->
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <i class="fas fa-fire me-2"></i>Trending
+                </div>
+                <div class="card-body">
+                    <span class="badge bg-light text-dark me-1 mb-1">#IvyLeague</span>
+                    <span class="badge bg-light text-dark me-1 mb-1">#Scholarships</span>
+                    <span class="badge bg-light text-dark me-1 mb-1">#Research</span>
+                    <span class="badge bg-light text-dark me-1 mb-1">#Fellowship</span>
+                    <span class="badge bg-light text-dark me-1 mb-1">#Harvard</span>
+                    <span class="badge bg-light text-dark me-1 mb-1">#Yale</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
